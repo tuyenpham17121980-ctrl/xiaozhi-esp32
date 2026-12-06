@@ -151,6 +151,41 @@ private:
     void InitializeTools() {
         static LampController lamp(LAMP_GPIO);
     }
+void TrackMotorInit() {
+  gpio_config_t io_conf = {};
+  io_conf.intr_type = GPIO_INTR_DISABLE;
+  io_conf.mode = GPIO_MODE_OUTPUT;
+  io_conf.pin_bit_mask = (1ULL << MOTOR_L_IN1) | (1ULL << MOTOR_L_IN2) |
+                         (1ULL << MOTOR_R_IN1) | (1ULL << MOTOR_R_IN2);
+  io_conf.pull_down_en = GPIO_PULLDOWN_DISABLE;
+  io_conf.pull_up_en = GPIO_PULLUP_DISABLE;
+  gpio_config(&io_conf);
+
+  gpio_set_level(MOTOR_L_IN1, 0);
+  gpio_set_level(MOTOR_L_IN2, 0);
+  gpio_set_level(MOTOR_R_IN1, 0);
+  gpio_set_level(MOTOR_R_IN2, 0);
+}
+
+// state: "stop" | "forward" | "backward" | "left" | "right"
+void TrackControl(const char* state) {
+  if (strcmp(state, "forward") == 0) {
+    gpio_set_level(MOTOR_L_IN1, 1); gpio_set_level(MOTOR_L_IN2, 0);
+    gpio_set_level(MOTOR_R_IN1, 1); gpio_set_level(MOTOR_R_IN2, 0);
+  } else if (strcmp(state, "backward") == 0) {
+    gpio_set_level(MOTOR_L_IN1, 0); gpio_set_level(MOTOR_L_IN2, 1);
+    gpio_set_level(MOTOR_R_IN1, 0); gpio_set_level(MOTOR_R_IN2, 1);
+  } else if (strcmp(state, "left") == 0) {
+    gpio_set_level(MOTOR_L_IN1, 0); gpio_set_level(MOTOR_L_IN2, 1);
+    gpio_set_level(MOTOR_R_IN1, 1); gpio_set_level(MOTOR_R_IN2, 0);
+  } else if (strcmp(state, "right") == 0) {
+    gpio_set_level(MOTOR_L_IN1, 1); gpio_set_level(MOTOR_L_IN2, 0);
+    gpio_set_level(MOTOR_R_IN1, 0); gpio_set_level(MOTOR_R_IN2, 1);
+  } else {
+    gpio_set_level(MOTOR_L_IN1, 0); gpio_set_level(MOTOR_L_IN2, 0);
+    gpio_set_level(MOTOR_R_IN1, 0); gpio_set_level(MOTOR_R_IN2, 0);
+  }
+}
 
 public:
     CompactWifiBoard() :
@@ -162,7 +197,9 @@ public:
         InitializeSsd1306Display();
         InitializeButtons();
         InitializeTools();
+        TrackMotorInit();
     }
+
 
     virtual Led* GetLed() override {
         static SingleLed led(BUILTIN_LED_GPIO);
